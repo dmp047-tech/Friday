@@ -1,4 +1,4 @@
-"""FRIDAY: one assistant, every brain (Claude, ChatGPT, Gemini, local LLMs)."""
+"""FRIDAY: one assistant, every brain (Claude, ChatGPT, Gemini, Groq, local LLMs)."""
 
 from .config import Settings
 from .providers import build_providers

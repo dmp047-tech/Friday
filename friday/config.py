@@ -40,6 +40,8 @@ class Settings:
     openai_base: str
     gemini_key: str
     gemini_model: str
+    groq_key: str
+    groq_model: str
     ollama_host: str
     ollama_model: str
     local_openai_base: str
@@ -58,6 +60,8 @@ class Settings:
             openai_base=env("OPENAI_BASE_URL", "https://api.openai.com/v1"),
             gemini_key=env("GEMINI_API_KEY") or env("GOOGLE_API_KEY"),
             gemini_model=env("FRIDAY_GEMINI_MODEL", "gemini-2.5-flash"),
+            groq_key=env("GROQ_API_KEY"),
+            groq_model=env("FRIDAY_GROQ_MODEL", "openai/gpt-oss-120b"),
             ollama_host=env("OLLAMA_HOST", "http://127.0.0.1:11434"),
             ollama_model=env("FRIDAY_LOCAL_MODEL", "qwen2.5:3b"),
             local_openai_base=env("FRIDAY_LOCAL_OPENAI_URL"),

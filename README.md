@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)](pyproject.toml)
 
-**One AI assistant, every brain.** FRIDAY talks to **Claude**, **ChatGPT**, **Gemini** and **local LLMs** (Ollama, LM Studio, llama.cpp) through one chat, and picks the best one for each question.
+**One AI assistant, every brain.** FRIDAY talks to **Claude**, **ChatGPT**, **Gemini**, **Groq** and **local LLMs** (Ollama, LM Studio, llama.cpp) through one chat, and picks the best one for each question.
 
 - 🧠 **Smart routing.** Coding goes to Claude, research to Gemini, quick questions to your local model, and everything else to the strongest model you have set up.
 - 🏛️ **Council mode.** Every available model answers at once, then the best one merges them into a single, checked answer.
@@ -31,6 +31,7 @@ You only need **one** of these:
 | Claude | `ANTHROPIC_API_KEY` from [console.anthropic.com](https://console.anthropic.com) |
 | ChatGPT | `OPENAI_API_KEY` from [platform.openai.com](https://platform.openai.com/api-keys) |
 | Gemini | `GEMINI_API_KEY` from [aistudio.google.com](https://aistudio.google.com/apikey) |
+| Groq | `GROQ_API_KEY` from [console.groq.com/keys](https://console.groq.com/keys) |
 | Local (Ollama) | Install [Ollama](https://ollama.com), run `ollama pull qwen2.5:3b` |
 | Local (LM Studio, llama.cpp, vLLM) | Set `FRIDAY_LOCAL_OPENAI_URL`, e.g. `http://127.0.0.1:1234/v1` |
 
@@ -49,7 +50,7 @@ friday serve                        # web UI at http://127.0.0.1:8765
 Inside the chat:
 
 ```
-/use auto | council | private | claude | openai | gemini | local | local-server
+/use auto | council | private | claude | openai | gemini | groq | local | local-server
 /status   /clear   /help   /exit
 ```
 
@@ -57,11 +58,11 @@ Inside the chat:
 
 | Question looks like | Tried in this order |
 |---|---|
-| Code, bugs, errors | Claude → ChatGPT → Gemini → local |
-| Research, compare, explain | Gemini → Claude → ChatGPT → local |
-| Writing, emails, stories | Claude → ChatGPT → Gemini → local |
-| Short and quick | Local → Gemini → ChatGPT → Claude |
-| Anything else | Claude → ChatGPT → Gemini → local |
+| Code, bugs, errors | Claude → ChatGPT → Groq → Gemini → local |
+| Research, compare, explain | Gemini → Claude → ChatGPT → Groq → local |
+| Writing, emails, stories | Claude → ChatGPT → Gemini → Groq → local |
+| Short and quick | Local → Groq → Gemini → ChatGPT → Claude |
+| Anything else | Claude → ChatGPT → Gemini → Groq → local |
 
 Models you haven't set up are skipped. Edit `ROUTES` in `friday/router.py` to change it.
 
@@ -91,7 +92,7 @@ All settings are environment variables, read from your environment, `./.env` or 
 ```
 friday/
   config.py     settings and .env loading
-  providers.py  Claude, ChatGPT, Gemini, Ollama, OpenAI-compatible local servers
+  providers.py  Claude, ChatGPT, Gemini, Groq, Ollama, OpenAI-compatible local servers
   router.py     routing, fallback, council and private modes, memory
   cli.py        terminal chat and commands
   web.py        local web UI

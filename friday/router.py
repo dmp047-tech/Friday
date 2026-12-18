@@ -13,11 +13,11 @@ from .providers import Message, Provider, ProviderError
 
 # Which provider is preferred for which kind of task (first = best fit).
 ROUTES = {
-    "code": ["claude", "openai", "gemini", "local-server", "local"],
-    "research": ["gemini", "claude", "openai", "local-server", "local"],
-    "creative": ["claude", "openai", "gemini", "local-server", "local"],
-    "quick": ["local", "local-server", "gemini", "openai", "claude"],
-    "general": ["claude", "openai", "gemini", "local-server", "local"],
+    "code": ["claude", "openai", "groq", "gemini", "local-server", "local"],
+    "research": ["gemini", "claude", "openai", "groq", "local-server", "local"],
+    "creative": ["claude", "openai", "gemini", "groq", "local-server", "local"],
+    "quick": ["local", "local-server", "groq", "gemini", "openai", "claude"],
+    "general": ["claude", "openai", "gemini", "groq", "local-server", "local"],
 }
 
 _PATTERNS = {
@@ -141,7 +141,7 @@ class Friday:
             "one best final answer: keep what is correct, fix mistakes, drop "
             "repetition, and do not mention the individual models.\n\n"
             f"## Question\n{question}\n\n{drafts}")
-        judge_order = [n for n in ("claude", "openai", "gemini",
+        judge_order = [n for n in ("claude", "openai", "gemini", "groq",
                                    "local-server", "local") if n in answers]
         merged = self._try_chain(
             judge_order, [{"role": "user", "content": judge_prompt}], notes)

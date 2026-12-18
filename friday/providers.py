@@ -1,4 +1,4 @@
-"""Model providers: Claude, ChatGPT, Gemini and local LLMs.
+"""Model providers: Claude, ChatGPT, Gemini, Groq and local LLMs.
 
 Zero third-party dependencies: everything uses urllib from the standard library.
 Every provider takes a list of {"role": "user"|"assistant", "content": str}
@@ -154,6 +154,10 @@ def build_providers(settings: Settings) -> Dict[str, Provider]:
             base=settings.openai_base, key=settings.openai_key,
             model=settings.openai_model, local=False),
         "gemini": GeminiProvider(settings),
+        "groq": OpenAICompatibleProvider(
+            settings, name="groq", label="Groq",
+            base="https://api.groq.com/openai/v1", key=settings.groq_key,
+            model=settings.groq_model, local=False),
         "local": OllamaProvider(settings),
     }
     if settings.local_openai_base:

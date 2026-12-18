@@ -16,7 +16,7 @@ BANNER = r"""
 """
 
 HELP = """Commands:
-  /use <mode>   auto | council | private | claude | openai | gemini | local | local-server
+  /use <mode>   auto | council | private | claude | openai | gemini | groq | local | local-server
   /status       show which models are ready
   /clear        forget the conversation
   /help         show this help
@@ -74,7 +74,7 @@ def chat(friday) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="friday",
-        description="FRIDAY: one assistant for Claude, ChatGPT, Gemini and local LLMs.")
+        description="FRIDAY: one assistant for Claude, ChatGPT, Gemini, Groq and local LLMs.")
     parser.add_argument("--mode", default="auto",
                         help="auto, council, private, or a provider name")
     sub = parser.add_subparsers(dest="command")
