@@ -63,12 +63,28 @@ def chat(friday) -> None:
             else:
                 print("Unknown command. " + HELP)
             continue
+        started = False
+
+        def show_provider(name):
+            nonlocal started
+            started = True
+            print(f"\nfriday [{name}] > ", end="", flush=True)
+
+        def show_chunk(chunk):
+            print(chunk, end="", flush=True)
+
         try:
-            reply = friday.ask(line)
+            friday.ask(line, on_chunk=show_chunk,
+                       on_provider=show_provider)
         except ProviderError as e:
+            if started:
+                print()
             print(f"friday ! {e}")
             continue
-        print(f"\nfriday [{reply.provider}] > {reply.text}\n")
+        except KeyboardInterrupt:
+            print("\n(interrupted)")
+            continue
+        print("\n")
 
 
 def main(argv=None) -> int:
@@ -97,12 +113,24 @@ def main(argv=None) -> int:
         print_status(friday)
         return 0
     if args.command == "ask":
+        started = False
+
+        def show_chunk(chunk):
+            nonlocal started
+            started = True
+            print(chunk, end="", flush=True)
+
         try:
-            reply = friday.ask(" ".join(args.prompt))
+            friday.ask(" ".join(args.prompt), on_chunk=show_chunk)
         except ProviderError as e:
+            if started:
+                print()
             print(e, file=sys.stderr)
             return 1
-        print(reply.text)
+        except KeyboardInterrupt:
+            print(file=sys.stderr)
+            return 130
+        print()
         return 0
     if args.command == "serve":
         from .web import serve as run_server

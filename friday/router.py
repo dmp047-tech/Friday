@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from .providers import Message, Provider, ProviderError
 
@@ -82,8 +82,68 @@ class Friday:
                 notes.append(f"{name}: {e}")
         return None
 
+    def _try_chain_stream(self, order: List[str], messages: List[Message],
+                          notes: List[str],
+                          on_chunk: Callable[[str], None],
+                          on_provider: Optional[Callable[[str], None]],
+                          ) -> Optional[Reply]:
+        """Like _try_chain, but forwards each chunk to on_chunk as it
+        arrives. A provider that fails (or replies with nothing) before
+        producing any text falls through to the next one; a failure after
+        text has been shown is raised, since switching models mid-reply
+        would garble what the user already read."""
+        for name in order:
+            chunks: List[str] = []
+            shown = False
+            try:
+                stream = iter(self.providers[name].stream(messages,
+                                                          self.system))
+            except ProviderError as e:
+                notes.append(f"{name}: {e}")
+                continue
+            while True:
+                try:
+                    chunk = next(stream)
+                except StopIteration:
+                    break
+                except ProviderError as e:
+                    if not shown:
+                        notes.append(f"{name}: {e}")
+                        break
+                    raise ProviderError(
+                        f"{name}: {e} (reply cut off)") from e
+                if not chunk:
+                    continue
+                chunks.append(chunk)
+                if not shown and not "".join(chunks).strip():
+                    continue  # hold leading whitespace until real text
+                if not shown:
+                    shown = True
+                    if on_provider is not None:
+                        on_provider(name)
+                    for held in chunks:
+                        on_chunk(held)
+                else:
+                    on_chunk(chunk)
+            text = "".join(chunks).strip()
+            if text:
+                return Reply(text, name, "", notes)
+            if not shown:
+                notes.append(f"{name}: empty reply")
+        return None
+
     # ---- main entry point ---------------------------------------------
-    def ask(self, prompt: str) -> Reply:
+    def ask(self, prompt: str,
+            on_chunk: Optional[Callable[[str], None]] = None,
+            on_provider: Optional[Callable[[str], None]] = None) -> Reply:
+        """Answer `prompt`, routing/falling back as usual.
+
+        With on_chunk, the reply is streamed: on_chunk(text) is called with
+        each piece as it is generated (on_provider(name) first, once the
+        answering provider is known), and the full Reply is still returned.
+        Council mode does not stream; on_chunk is called once with the
+        merged answer.
+        """
         messages = self.history + [{"role": "user", "content": prompt}]
         kind = classify(prompt)
         notes: List[str] = []
@@ -103,13 +163,21 @@ class Friday:
                 raise ProviderError(
                     "No model is available. Add an API key to .env or start "
                     "Ollama (see README).")
-            reply = self._try_chain(order, messages, notes)
+            if on_chunk is None:
+                reply = self._try_chain(order, messages, notes)
+            else:
+                reply = self._try_chain_stream(order, messages, notes,
+                                               on_chunk, on_provider)
 
         if reply is None:
             raise ProviderError("Every model failed:\n  " + "\n  ".join(notes))
         reply.kind = kind
         self.history += [{"role": "user", "content": prompt},
                          {"role": "assistant", "content": reply.text}]
+        if on_chunk is not None and self.mode == "council":
+            if on_provider is not None:
+                on_provider(reply.provider)
+            on_chunk(reply.text)
         return reply
 
     def _council(self, messages: List[Message], notes: List[str]) -> Optional[Reply]:
